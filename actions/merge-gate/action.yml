@@ -28,7 +28,7 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         ZFG_API_KEY: ${{ inputs.api-key }}
-        ZFG_SCRIPTS: ${{ github.action_path }}/../../plugins/zfg/scripts
+        ZFG_SCRIPTS: ${{ github.action_path }}/../../cli/scripts
       run: |
         set +e
         node "$ZFG_SCRIPTS/zfg-verify.mjs" --ci --require-signed --json > "$RUNNER_TEMP/zfg-result.json"
@@ -53,6 +53,6 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        ZFG_SCRIPTS: ${{ github.action_path }}/../../plugins/zfg/scripts
+        ZFG_SCRIPTS: ${{ github.action_path }}/../../cli/scripts
       run: |
         node "$ZFG_SCRIPTS/zfg-gate-check.mjs" --sha "$(git rev-parse HEAD)"

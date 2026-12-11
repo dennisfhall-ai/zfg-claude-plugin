@@ -1,8 +1,8 @@
 {
   "name": "zfg",
   "displayName": "Zero False Green",
-  "version": "0.3.0",
-  "description": "Stops Claude from saying work is passing, verified or ready unless a fresh evidence receipt proves it for the exact code on disk.",
+  "version": "0.4.0",
+  "description": "Stops Claude from saying work is passing, verified or ready unless the project's real checks just passed on the exact code on disk.",
   "author": {
     "name": "DFH Software and Development Company"
   },
@@ -17,5 +17,6 @@
   ],
   "license": "LicenseRef-ZFG-Community-1.0",
   "icon": ".claude-plugin/icon.png",
-  "homepage": "https://zerofalsegreen.com"
+  "homepage": "https://zerofalsegreen.com",
+  "privacyPolicyUrl": "https://zerofalsegreen.com/privacy"
 }

@@ -4,7 +4,7 @@
 
 **No green without proof.** AI coding assistants often report "done", "all tests pass" or "ready to merge" when the work has not actually been checked. ZFG stops that.
 
-With ZFG installed, Claude may only say work is passing, verified or ready when a fresh evidence receipt proves it, for the exact code on disk right now.
+With ZFG installed, Claude may only say work is passing, verified or ready after the project's real checks have just passed on the exact code on disk.
 
 ## Install
 
@@ -13,22 +13,22 @@ With ZFG installed, Claude may only say work is passing, verified or ready when 
 /plugin install zfg@dfh
 ```
 
-Requires Node.js 18 or later and a git repository. The free plugin needs no account, key or network access: everything runs on your machine.
+Works in any git repository. The plugin needs no account, key or extra software: it is made only of instructions for Claude and a link to ZFG's public, read-only verification service.
 
 ## What you get
 
 | Piece | What it does |
 |---|---|
-| **Zero False Green skill** | Teaches Claude the rule: no success claim without current evidence, exact claim wording, and never weakening tests to get a pass. |
-| **/zfg:verify** | Runs your project's real checks (tests, lint, typecheck, build), fingerprints every file, and writes a sealed receipt to `.zfg/receipts/`. |
-| **/zfg:status** | Says whether the last receipt still matches the code: `CURRENT_GREEN`, `STALE`, `CURRENT_RED`, `MISSING` or `TAMPERED`. |
-| **End-of-turn guard** | If Claude's reply claims success without a current GREEN receipt, Claude is sent back once to run the checks or restate the claim as unverified. |
+| **Zero False Green skill** | Teaches Claude the rule: no success claim without current evidence, exact claim wording, never weakening tests to get a pass, and a check of its own claims before it finishes a reply. |
+| **/zfg:verify** | Claude runs your project's real checks (tests, lint, typecheck, build), fingerprints the code before and after with git, and records the result in `.zfg/receipts/`. |
+| **/zfg:status** | Says whether the last receipt still matches the code: `CURRENT_GREEN`, `STALE`, `CURRENT_RED`, `CURRENT_BLOCKED` or `MISSING`. It also checks ZFG signature ids and merge-gate results. |
+| **ZFG Verify (read-only)** | Lets Claude confirm a signed receipt or a merge-gate result from your CI, with no account or key. |
 
 ## Verdicts
 
-- **GREEN** — at least one real check ran, every check passed, and no file changed during the run.
-- **RED** — a check failed. The receipt names it and keeps the last lines of its output.
-- **BLOCKED** — nothing was proven: no checks found, a check timed out, the config is broken, or files changed mid-run.
+- **GREEN**: at least one real check ran, every check passed, and no file changed during the run.
+- **RED**: a check failed. The receipt names it.
+- **BLOCKED**: nothing was proven: no checks found, a check timed out, the config is broken, or files changed mid-run.
 
 Any edit, new file, deleted file or new commit after a run makes the receipt **STALE**.
 
@@ -40,35 +40,35 @@ ZFG detects common setups (`npm`/`pnpm`/`yarn` scripts `test`, `lint`, `typechec
 {
   "checks": [
     { "name": "test", "run": "npm test" },
-    { "name": "e2e", "run": "npx playwright test", "timeout_ms": 1200000 }
+    { "name": "e2e", "run": "npm run e2e", "timeout_ms": 1200000 }
   ]
 }
 ```
 
-To turn the end-of-turn guard off for a project, add `"hook": "off"` to `.zfg.json`, or set `ZFG_HOOK=off`.
+## Signed receipts and the GitHub merge gate (ZFG Team and Business)
 
-## ZFG Pro (optional, paid)
-
-Set a `ZFG_API_KEY` from [zerofalsegreen.com](https://zerofalsegreen.com) and every `/zfg:verify` run also sends its receipt to ZFG to be signed. You get a public verification link for each receipt and, on Team and Business, a GitHub merge gate that blocks merging without a signed GREEN for that exact commit. If signing fails (offline, plan ended), the local verdict is unchanged. Without a key, the plugin never contacts any server.
+Signing happens in your own CI, not in this plugin. The ZFG merge gate for GitHub Actions, published in this plugin's repository, runs your checks in CI and asks ZFG to sign a GREEN for that exact commit; your ZFG API key stays in your CI's secret store. Claude can then confirm the result with /zfg:status. Setup is described at [zerofalsegreen.com](https://zerofalsegreen.com) and in the repository's main README.
 
 ## What ZFG does not claim
 
-- A receipt is **local, self-run evidence**: your checks passed on this code, on this machine. It is not independent certification, a security audit, or release approval.
-- The seal detects accidental or casual edits to a receipt. It is not a cryptographic signature and does not stop someone deliberately forging one.
+- A local receipt is **self-run evidence recorded by Claude**: your checks passed on this code, on this machine. It is not a signature, independent certification, a security audit, or release approval, and anyone with access to the project folder can change it.
+- A ZFG signature proves which ZFG account submitted exactly that receipt and when, and that it has not changed since. It does not prove the checks were good or complete.
 - ZFG is only as strong as your checks. If the tests don't cover something, a GREEN says nothing about it.
-
-Independent, signed release authority is the job of the full ZFG platform from DFH Software and Development Company.
 
 ## Safety note
 
-`/zfg:verify` runs the commands listed in `.zfg.json` or your package scripts — the same commands `npm test` would run. Only verify projects you trust, just as you would before running their tests.
+/zfg:verify has Claude run the commands listed in `.zfg.json` or your package scripts, the same commands `npm test` would run, using Claude's normal tool permissions. Only verify projects you trust, just as you would before running their tests.
 
 ## Privacy
 
-ZFG reads files in your repository to fingerprint them and stores receipts in `.zfg/` inside the project (ignored by git automatically).
+The plugin reads no credentials and no environment variables, and it has no code that runs on its own. Receipts are stored in `.zfg/` inside your project and ignored by git.
 
-- **Free use (no `ZFG_API_KEY`):** nothing leaves your machine. The plugin makes no network requests.
-- **With `ZFG_API_KEY` set (ZFG Pro):** each verify run sends the receipt over HTTPS to ZFG's signing service (`https://base44.app/api/apps/6aa369c28300b99353dcdc0f/functions`, or `ZFG_API_URL` if you set it). The receipt contains file fingerprints (SHA-256 hashes, not file contents), check names, commands, exit codes and durations, the verdict, project name and git commit, the last lines of each check's output (used to confirm the seal, then discarded by the server), and in CI the repository, ref and run id. Your source code is never sent. See the [Privacy Policy](https://zerofalsegreen.com/privacy).
+- **/zfg:verify and local /zfg:status:** nothing leaves your machine. Your source code is never sent.
+- **Checking a signed result:** only when you ask Claude to check a signature or a merge-gate result does it call ZFG Verify at `https://zerofalsegreen.com`, sending the signature id and, for the merge gate, the commit SHA. See the [Privacy Policy](https://zerofalsegreen.com/privacy).
+
+## What changed in 0.4.0
+
+The plugin is now made only of skills and a read-only connection to ZFG Verify. The end-of-turn hook and the bundled Node.js scripts were removed from the plugin, and the plugin no longer reads a ZFG API key. The scripts now live outside the plugin, in the repository's `cli` folder, where the GitHub merge gate uses them. Receipts from 0.3.0 and earlier show as STALE; run /zfg:verify once to replace them.
 
 ## License
 
