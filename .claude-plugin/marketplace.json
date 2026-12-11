@@ -10,8 +10,8 @@
     {
       "name": "zfg",
       "source": "./plugins/zfg",
-      "description": "Zero False Green: no 'passing / verified / ready' claim without fresh evidence for the exact code on disk.",
-      "version": "0.3.0",
+      "description": "Zero False Green: no 'passing / verified / ready' claim unless the real checks just passed on the exact code on disk.",
+      "version": "0.4.0",
       "license": "LicenseRef-ZFG-Community-1.0"
     }
   ]

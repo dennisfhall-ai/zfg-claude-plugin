@@ -7,7 +7,7 @@ description: >
   "is this ready?", or "prove it". It sets the Zero False Green rule: no success
   claim without fresh evidence for the exact code on disk.
 metadata:
-  version: "0.1.0"
+  version: "0.4.0"
 ---
 
 # Zero False Green
@@ -27,21 +27,13 @@ If any of these is missing, the honest status is **not proven**, whatever the co
 
 ## How to earn a green
 
-Run the verifier from the project folder:
+Run /zfg:verify (the `verify` skill in this plugin). It runs the project's real checks, fingerprints the code before and after, and records the result in `.zfg/receipts/latest.json`. Report its verdict as given:
 
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/zfg-verify.mjs"
-```
+- **GREEN**: say what ran and that it passed on this exact version.
+- **RED**: name the failing check and show the relevant lines from its output. Do not call it "mostly working".
+- **BLOCKED**: say plainly that nothing was proven and why (no checks found, timeout, files changed mid-run).
 
-> Path note: if `${CLAUDE_PLUGIN_ROOT}` is not set in the shell, the scripts are in the `scripts` folder two levels above this skill's base directory (`<skill base>/../../scripts/`).
-
-It runs the checks, fingerprints every file, and writes `.zfg/receipts/latest.json`. Report its verdict as given:
-
-- **GREEN** — say what ran and that it passed on this exact version.
-- **RED** — name the failing check and show the relevant lines from its output. Do not call it "mostly working".
-- **BLOCKED** — say plainly that nothing was proven and why (no checks found, timeout, files changed mid-run).
-
-To check whether an earlier result still applies, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/zfg-status.mjs"`. Any edit after a run makes it **STALE**.
+To check whether an earlier result still applies, run /zfg:status. Any edit after a run makes it **STALE**.
 
 ## Claim language
 
@@ -58,7 +50,7 @@ Avoid "should work", "looks good", "done ✅", or "ready to ship" unless a curre
 
 ## Never do these
 
-- Never edit, copy, or hand-write anything in `.zfg/`. Receipts are produced only by the verifier.
+- Never edit, copy, or hand-write anything in `.zfg/`. Receipts are written only by the /zfg:verify procedure, with exactly the values it observed.
 - Never weaken, skip, or delete a check, test, or assertion to turn RED into GREEN. If a test is truly wrong, say so, explain why, and ask before changing it.
 - Never count a run from before your last edit.
 - Never describe a GREEN receipt as independent certification or release approval. It is local evidence that the listed checks passed on this code — nothing more.
@@ -78,6 +70,6 @@ If the verifier reports BLOCKED because no checks exist, offer to create `.zfg.j
 
 Only list commands that already exist and genuinely test the work. A placeholder like `echo ok` is a false green and must not be used.
 
-## The end-of-turn check
+## Before you finish a reply
 
-This plugin installs a Stop hook. If a reply claims success without a current GREEN receipt, the hook sends Claude back once to either run the verifier or restate the claim as unverified. Treat that as a correction, not an obstacle — do the honest thing it asks.
+Before ending any reply that says code is passing, verified, working, fixed or ready, check for yourself that a current GREEN backs it: run /zfg:status, or /zfg:verify if there is no current GREEN. If you cannot get one, rewrite the claim as unverified and say what is still unproven. Do this every time; nothing else will catch an unproven claim for you.

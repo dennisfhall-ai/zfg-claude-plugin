@@ -1,4 +1,4 @@
-// Tests for the Zero False Green plugin. Run: node --test plugins/zfg/tests/
+// Tests for the Zero False Green CLI tools and plugin package. Run: node --test cli/tests/
 // Each test builds a throwaway git project, so nothing touches the real repository.
 
 import { test } from "node:test";
@@ -359,8 +359,10 @@ test("merge gate: passes only when the ZFG service confirms", async () => {
   assert.equal(err.pass, false);
 });
 
+const PLUGIN = path.join(here, "..", "..", "plugins", "zfg");
+
 test("plugin ships under the ZFG Community License, not MIT, and keeps the v0.1.0 MIT carve-out", () => {
-  const root = path.join(here, "..");
+  const root = PLUGIN;
   const manifest = JSON.parse(fs.readFileSync(path.join(root, ".claude-plugin", "plugin.json"), "utf8"));
   const license = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
   assert.equal(manifest.license, "LicenseRef-ZFG-Community-1.0");
@@ -375,14 +377,49 @@ test("plugin ships under the ZFG Community License, not MIT, and keeps the v0.1.
 });
 
 test("README discloses exactly when data leaves the machine (directory requirement)", () => {
-  const readme = fs.readFileSync(path.join(here, "..", "README.md"), "utf8");
+  const readme = fs.readFileSync(path.join(PLUGIN, "README.md"), "utf8");
   assert.doesNotMatch(readme, /Nothing is sent anywhere/);
   assert.match(readme, /nothing leaves your machine/i);
-  assert.match(readme, /ZFG_API_KEY/);
+  assert.match(readme, /reads no credentials/i);
   assert.match(readme, /Your source code is never sent/);
-  const manifest = JSON.parse(fs.readFileSync(path.join(here, "..", ".claude-plugin", "plugin.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".claude-plugin", "plugin.json"), "utf8"));
   assert.equal(manifest.displayName, "Zero False Green");
   assert.match(manifest.name, /^[a-z0-9-]{1,64}$/);
   const words = readme.replace(/```[\s\S]*?```/g, " ").split(/\s+/).filter(Boolean).length;
   assert.ok(words >= 40, "README needs at least 40 words outside code blocks");
+});
+
+// Directory rules for organizations that are not Verified: only Markdown, text, JSON,
+// YAML and image files; no hooks; no scripts; no credential reads.
+test("plugin folder holds only file types the directory accepts from any organization", () => {
+  const allowed = /\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)$/i;
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(path.relative(PLUGIN, p)); } };
+  walk(PLUGIN);
+  const bad = files.filter((f) => !(allowed.test(f) || f === "LICENSE"));
+  assert.deepEqual(bad, []);
+  assert.ok(!fs.existsSync(path.join(PLUGIN, "hooks")), "plugin must not ship hooks");
+  const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".claude-plugin", "plugin.json"), "utf8"));
+  assert.equal(manifest.hooks, undefined);
+  for (const f of files.filter((x) => /\.(md|json)$/.test(x))) {
+    const text = fs.readFileSync(path.join(PLUGIN, f), "utf8");
+    assert.doesNotMatch(text, /ZFG_API_KEY|process\.env|CLAUDE_PLUGIN_ROOT|\bnpx\b|\bcurl\b|\bwget\b/, f);
+  }
+});
+
+test("plugin images carry no text that reads like a download-and-run command", () => {
+  const cmd = /(curl|wget|iwr|irm|iex|invoke|bash|powershell|pwsh|certutil|bitsadmin|mshta|\|\s*\w*sh|sh\s*-c)/i;
+  for (const f of [".claude-plugin/icon.png", "assets/zfg-logo.png"]) {
+    const buf = fs.readFileSync(path.join(PLUGIN, f));
+    assert.doesNotMatch(buf.toString("latin1"), cmd, f);
+  }
+});
+
+test("plugin connects only to ZFG's read-only verification server, with no credentials", () => {
+  const mcp = JSON.parse(fs.readFileSync(path.join(PLUGIN, ".mcp.json"), "utf8"));
+  const servers = Object.values(mcp.mcpServers);
+  assert.equal(servers.length, 1);
+  assert.equal(servers[0].type, "http");
+  assert.match(servers[0].url, /^https:\/\/zerofalsegreen\.com\//);
+  assert.equal(servers[0].headers, undefined);
 });

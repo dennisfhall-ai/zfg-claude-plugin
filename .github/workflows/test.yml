@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: git config --global user.email ci@example.com && git config --global user.name ci
-      - run: node --test plugins/zfg/tests/*.test.mjs
+      - run: node --test cli/tests/*.test.mjs

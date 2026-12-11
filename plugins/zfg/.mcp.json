@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "zfg-verify": {
+      "type": "http",
+      "url": "https://zerofalsegreen.com/api/apps/6aa369c28300b99353dcdc0f/functions/zfgMcp"
+    }
+  }
+}
